@@ -1,0 +1,19 @@
+# Tests use Testcontainers (see TestcontainersConfiguration), not compose.yaml.
+spring:
+  docker:
+    compose:
+      enabled: false
+
+management:
+  tracing:
+    export:
+      otlp:
+        enabled: false
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  logging:
+    export:
+      otlp:
+        enabled: false

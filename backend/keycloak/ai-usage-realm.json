@@ -1,0 +1,35 @@
+{
+  "realm": "ai-usage",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "accessTokenLifespan": 900,
+  "roles": {
+    "realm": [
+      { "name": "org-admin", "description": "Manages the organization, teams, keys and budgets" },
+      { "name": "member", "description": "Views usage for their teams" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "ai-usage-dashboard",
+      "name": "AI Usage dashboard (SPA)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": ["http://localhost:5173/*"],
+      "webOrigins": ["http://localhost:5173"],
+      "attributes": { "pkce.code.challenge.method": "S256" }
+    }
+  ],
+  "users": [
+    {
+      "username": "${KC_DEV_USER_USERNAME}",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "${KC_DEV_USER_PASSWORD}", "temporary": false }],
+      "realmRoles": ["org-admin", "member"]
+    }
+  ]
+}

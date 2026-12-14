@@ -1,0 +1,11 @@
+# Local development: `./gradlew bootRun` activates this profile.
+# Spring Boot starts compose.yaml and wires Postgres, Kafka, Redis and Grafana LGTM
+# (OTLP) automatically from the running containers.
+spring:
+  docker:
+    compose:
+      lifecycle-management: start-only
+
+logging:
+  level:
+    com.acme: debug

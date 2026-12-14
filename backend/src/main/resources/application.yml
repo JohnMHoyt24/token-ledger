@@ -1,0 +1,83 @@
+# Shared defaults for every profile. Profile files: application-{local,test,prod}.yml
+# Secrets never live here: they come from environment variables or a secrets manager.
+spring:
+  application:
+    name: ai-usage
+
+  # Virtual threads: plain blocking code that scales for I/O-heavy ingestion.
+  threads:
+    virtual:
+      enabled: true
+
+  # Flyway owns the schema; Hibernate only validates against it.
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    locations: classpath:db/migration
+
+  jackson:
+    time-zone: UTC
+
+  # RFC 9457 Problem Details for API errors.
+  mvc:
+    problemdetails:
+      enabled: true
+
+  # A usage event must never be counted twice or lost.
+  kafka:
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+    consumer:
+      enable-auto-commit: false
+      isolation-level: read-committed
+      auto-offset-reset: earliest
+    listener:
+      ack-mode: manual
+
+  # JWTs issued by the OIDC provider (Keycloak locally; Auth0/Cognito in prod).
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8180/realms/ai-usage}
+
+  modulith:
+    events:
+      externalization:
+        enabled: true
+      republish-outstanding-events-on-restart: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  tracing:
+    sampling:
+      probability: 1.0
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+# Application settings, bound to com.acme.ai_usage.config.AppProperties.
+app:
+  providers:
+    poll-interval: PT1H
+  budgets:
+    evaluation-interval: PT15M
+    alert-thresholds: [50, 80, 100]

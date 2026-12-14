@@ -1,0 +1,63 @@
+# Local development services. Spring Boot's docker-compose support starts these
+# on `./gradlew bootRun` and wires connection details automatically.
+#
+# Credentials come from environment variables. Docker Compose loads them from
+# backend/.env (git-ignored); copy .env.example to .env and fill it in.
+services:
+  # PostgreSQL + TimescaleDB: metadata (orgs, teams, budgets, pricing) and,
+  # for the MVP, the usage-event hypertables and continuous aggregates.
+  postgres:
+    image: 'timescale/timescaledb-ha:pg17-ts2.32'
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ai_usage}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in backend/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in backend/.env}
+    labels:
+      # Non-standard image name, so tell Boot to treat it as Postgres.
+      org.springframework.boot.service-connection: postgres
+    ports:
+      - '5432'
+    volumes:
+      - postgres-data:/home/postgres/pgdata
+
+  # Single-node Kafka in KRaft mode. The image's default config advertises
+  # localhost:9092, so the host port is fixed.
+  kafka:
+    image: 'apache/kafka:4.4.0'
+    ports:
+      - '9092:9092'
+
+  # Live spend counters (gateway limits, later) and caching.
+  redis:
+    image: 'redis:8.6'
+    ports:
+      - '6379'
+
+  # OIDC provider for local development. Realm `ai-usage` is imported on start;
+  # Keycloak substitutes the ${...} placeholders in the realm file from these env vars.
+  # Admin console: http://localhost:8180
+  keycloak:
+    image: 'quay.io/keycloak/keycloak:26.8'
+    command: ['start-dev', '--import-realm']
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:?set KEYCLOAK_ADMIN_USERNAME in backend/.env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in backend/.env}
+      KC_DEV_USER_USERNAME: ${KC_DEV_USER_USERNAME:?set KC_DEV_USER_USERNAME in backend/.env}
+      KC_DEV_USER_PASSWORD: ${KC_DEV_USER_PASSWORD:?set KC_DEV_USER_PASSWORD in backend/.env}
+    ports:
+      - '8180:8080'
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    labels:
+      org.springframework.boot.ignore: true
+
+  # OpenTelemetry collector + Prometheus/Loki/Tempo + Grafana (http://localhost:3000)
+  grafana-lgtm:
+    image: 'grafana/otel-lgtm:0.43.0'
+    ports:
+      - '3000:3000'
+      - '4317:4317'
+      - '4318:4318'
+
+volumes:
+  postgres-data:

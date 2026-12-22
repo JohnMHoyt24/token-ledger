@@ -20,6 +20,8 @@ spring:
           time_zone: UTC
   flyway:
     locations: classpath:db/migration
+    # Migrations are static SQL: never splice config/env values into them.
+    placeholder-replacement: false
 
   jackson:
     time-zone: UTC
